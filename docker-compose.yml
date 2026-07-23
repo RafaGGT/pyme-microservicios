@@ -1,0 +1,45 @@
+services:
+
+  # Base de datos de auth-service
+  db-auth:
+    container_name: db-auth
+    image: postgres:15.2
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ms_auth
+      POSTGRES_USER: pyme
+      POSTGRES_PASSWORD: Test123
+    ports:
+      - "5433:5432"   
+    volumes:
+      - db-auth-data:/var/lib/postgresql/data  
+    networks:
+      - pyme-net
+
+  # auth-service
+  auth-service:
+    container_name: auth-service
+    build: ./auth-service   
+    restart: unless-stopped
+    depends_on:
+      - db-auth
+    environment:
+      DB_HOST: db-auth
+      DB_PORT: 5432
+      DB_NAME: ms_auth
+      DB_USER: pyme
+      DB_PASSWORD: Test123
+      JWT_SECRET: cambia-este-secreto-por-uno-largo-y-aleatorio-en-produccion
+      GOOGLE_CLIENT_ID: pendiente
+      GOOGLE_CLIENT_SECRET: pendiente
+    ports:
+      - "8080:8080"
+    networks:
+      - pyme-net
+
+networks:
+  pyme-net:
+    driver: bridge
+
+volumes:
+  db-auth-data:

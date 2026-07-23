@@ -1,0 +1,76 @@
+package com.rggt.pymes.authservice.infra.service;
+
+import com.auth0.jwt.JWT;
+import com.auth0.jwt.algorithms.Algorithm;
+import com.auth0.jwt.exceptions.JWTCreationException;
+import com.auth0.jwt.exceptions.JWTVerificationException;
+import com.auth0.jwt.interfaces.DecodedJWT;
+import com.rggt.pymes.authservice.domain.user.Usuario;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Service;
+
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
+
+@Service
+public class TokenService {
+    @Value("${api.security.token.secret}")
+    private String secret;
+
+    public String generarToken(Usuario usuario) {
+        try {
+            var algoritmo = Algorithm.HMAC256(secret);
+            return JWT.create()
+                    .withIssuer("Api Bodega")
+                    .withSubject(usuario.getUsername())
+                    .withClaim("type", "access") // marca este token como de acceso
+                    .withExpiresAt(fechaExpiracionAcceso())
+                    .sign(algoritmo);
+        } catch (JWTCreationException exception){
+            throw new RuntimeException("error al generar el token JWT", exception);
+        }
+    }
+
+    public String generarRefreshToken(Usuario usuario) {
+        try {
+            var algoritmo = Algorithm.HMAC256(secret);
+            return JWT.create()
+                    .withIssuer("Api Bodega")
+                    .withSubject(usuario.getId().toString())
+                    .withClaim("type", "refresh") // marca este token como de refresco
+                    .withExpiresAt(fechaExpiracionRefresh())
+                    .sign(algoritmo);
+        } catch (JWTCreationException exception){
+            throw new RuntimeException("Error al generar el refresh token JWT", exception);
+        }
+    }
+
+    // Verifica firma + expiración + issuer, y además que el claim "type" coincida
+// con lo que el endpoint espera recibir (access o refresh, nunca el otro)
+    public DecodedJWT verificarToken(String tokenJWT, String tipoEsperado) {
+        try {
+            var algoritmo = Algorithm.HMAC256(secret);
+            var decoded = JWT.require(algoritmo)
+                    .withIssuer("Api Bodega")
+                    .withClaim("type", tipoEsperado) // rechaza el token si el claim no coincide
+                    .build()
+                    .verify(tokenJWT);
+            return decoded;
+        } catch (JWTVerificationException exception){
+            throw new RuntimeException("Token JWT invalido o expirado!", exception);
+        }
+    }
+
+    public String getSubject(String tokenJWT) {
+        return verificarToken(tokenJWT, "access").getSubject();
+    }
+
+    private Instant fechaExpiracionAcceso() {
+        return Instant.now().plus(30, ChronoUnit.MINUTES);
+    }
+
+    private Instant fechaExpiracionRefresh() {
+        return Instant.now().plus(7, ChronoUnit.DAYS);
+    }
+
+}
