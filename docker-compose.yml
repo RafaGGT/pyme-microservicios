@@ -10,16 +10,16 @@ services:
       POSTGRES_USER: pyme
       POSTGRES_PASSWORD: Test123
     ports:
-      - "5433:5432"   
+      - "5433:5432"
     volumes:
-      - db-auth-data:/var/lib/postgresql/data  
+      - db-auth-data:/var/lib/postgresql/data
     networks:
       - pyme-net
 
   # auth-service
   auth-service:
     container_name: auth-service
-    build: ./auth-service   
+    build: ./auth-service
     restart: unless-stopped
     depends_on:
       - db-auth
@@ -37,9 +37,47 @@ services:
     networks:
       - pyme-net
 
+  # Base de datos de inventory-service
+  db-inventory:
+    container_name: db-inventory
+    image: postgres:15.2
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ms_inventory
+      POSTGRES_USER: pyme
+      POSTGRES_PASSWORD: Test123
+    ports:
+      - "5434:5432"
+    volumes:
+      - db-inventory-data:/var/lib/postgresql/data
+    networks:
+      - pyme-net
+
+  # inventory-service
+  inventory-service:
+    container_name: inventory-service
+    build: ./inventory-service
+    restart: unless-stopped
+    depends_on:
+      - db-inventory
+    environment:
+      DB_HOST: db-inventory
+      DB_PORT: 5432
+      DB_NAME: ms_inventory
+      DB_USER: pyme
+      DB_PASSWORD: Test123
+      # MISMO valor que en auth-service -- si cambian el secreto real,
+      # actualiza los dos a la vez, o los tokens de uno dejan de servir en el otro
+      JWT_SECRET: cambia-este-secreto-por-uno-largo-y-aleatorio-en-produccion
+    ports:
+      - "8081:8081"
+    networks:
+      - pyme-net
+
 networks:
   pyme-net:
     driver: bridge
 
 volumes:
   db-auth-data:
+  db-inventory-data:
