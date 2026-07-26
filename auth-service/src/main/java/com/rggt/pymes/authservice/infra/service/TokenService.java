@@ -6,6 +6,7 @@ import com.auth0.jwt.exceptions.JWTCreationException;
 import com.auth0.jwt.exceptions.JWTVerificationException;
 import com.auth0.jwt.interfaces.DecodedJWT;
 import com.rggt.pymes.authservice.domain.user.Usuario;
+import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
@@ -16,6 +17,19 @@ import java.time.temporal.ChronoUnit;
 public class TokenService {
     @Value("${api.security.token.secret}")
     private String secret;
+
+    // Se ejecuta una sola vez, al arrancar el servicio -- si el secreto es
+    // débil, el contexto de Spring NO termina de levantar (falla rápido
+    // y claro, en vez de arrancar "bien" con un hueco de seguridad silencioso).
+    @PostConstruct
+    public void validarSecret() {
+        if (secret == null || secret.length() < 32) {
+            throw new IllegalStateException(
+                    "JWT_SECRET es demasiado corto o no fue configurado (mínimo 32 caracteres). " +
+                            "Define la variable de entorno JWT_SECRET con un valor largo y aleatorio."
+            );
+        }
+    }
 
     public String generarToken(Usuario usuario) {
         try {

@@ -22,18 +22,15 @@ public class RateLimitFilter extends OncePerRequestFilter {
     @Value("${rate-limit.capacidad:5}")
     private int capacidad;
 
-    // Caffeine reemplaza al ConcurrentHashMap manual: cada bucket se borra solo
-    // si no se usa en 10 minutos, así la memoria no crece sin límite.
     private final Cache<String, Bucket> buckets = Caffeine.newBuilder()
-            .expireAfterAccess(Duration.ofMinutes(10))
-            .maximumSize(10_000) // tope duro, por si igual llegan muchas IPs distintas
+            .expireAfterAccess(Duration.ofMinutes(30)) // al menos el doble de la ventana de recarga
+            .maximumSize(10_000)
             .build();
 
-    // Crea un bucket con el límite configurado
     private Bucket crearBucket() {
         Bandwidth limite = Bandwidth.builder()
                 .capacity(capacidad)
-                .refillIntervally(capacidad, Duration.ofMinutes(1))
+                .refillIntervally(capacidad, Duration.ofMinutes(15))
                 .build();
         return Bucket.builder().addLimit(limite).build();
     }
@@ -70,7 +67,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
             // Sin tokens → demasiadas peticiones
             response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
             response.setContentType("application/json");
-            response.getWriter().write("{\"error\": \"Demasiados intentos. Espera 1 minuto.\"}");
+            response.getWriter().write("{\"error\": \"Demasiados intentos. Espera 15 minutos.\"}");
         }
     }
 }
