@@ -29,7 +29,7 @@ services:
       DB_NAME: ms_auth
       DB_USER: pyme
       DB_PASSWORD: Test123
-      JWT_SECRET: cambia-este-secreto-por-uno-largo-y-aleatorio-en-produccion
+      JWT_SECRET: LPqC4mYV4n2mrwTRffHhLje9iJByHZF3dwXM6REdancBgLJA
       GOOGLE_CLIENT_ID: pendiente
       GOOGLE_CLIENT_SECRET: pendiente
     ports:
@@ -68,7 +68,7 @@ services:
       DB_PASSWORD: Test123
       # MISMO valor que en auth-service -- si cambian el secreto real,
       # actualiza los dos a la vez, o los tokens de uno dejan de servir en el otro
-      JWT_SECRET: cambia-este-secreto-por-uno-largo-y-aleatorio-en-produccion
+      JWT_SECRET: LPqC4mYV4n2mrwTRffHhLje9iJByHZF3dwXM6REdancBgLJA
     ports:
       - "8081:8081"
     networks:
