@@ -23,5 +23,9 @@ public class UsuarioDuplicado implements ValidarCrearUsuario{
         if(emailDuplicado != null){
             throw new ValidationException("Este email ya existe.");
         }
+
+        if(repository.existsByTelefono(data.telefono())){
+            throw new ValidationException("Este teléfono ya está en uso.");
+        }
     }
 }

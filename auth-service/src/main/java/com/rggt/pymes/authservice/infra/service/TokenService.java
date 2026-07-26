@@ -21,9 +21,10 @@ public class TokenService {
         try {
             var algoritmo = Algorithm.HMAC256(secret);
             return JWT.create()
-                    .withIssuer("Api Bodega")
+                    .withIssuer("Api Bodega") //
                     .withSubject(usuario.getUsername())
                     .withClaim("type", "access") // marca este token como de acceso
+                    .withClaim("role", usuario.getRole().name()) // para que otros microservicios (inventory-service) sepan el rol sin llamarte
                     .withExpiresAt(fechaExpiracionAcceso())
                     .sign(algoritmo);
         } catch (JWTCreationException exception){
