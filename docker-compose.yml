@@ -66,11 +66,45 @@ services:
       DB_NAME: ms_inventory
       DB_USER: pyme
       DB_PASSWORD: Test123
-      # MISMO valor que en auth-service -- si cambian el secreto real,
-      # actualiza los dos a la vez, o los tokens de uno dejan de servir en el otro
       JWT_SECRET: LPqC4mYV4n2mrwTRffHhLje9iJByHZF3dwXM6REdancBgLJA
     ports:
       - "8081:8081"
+    networks:
+      - pyme-net
+
+  # Base de datos de sales-service
+  db-sales:
+    container_name: db-sales
+    image: postgres:15.2
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ms_sales
+      POSTGRES_USER: pyme
+      POSTGRES_PASSWORD: Test123
+    ports:
+      - "5435:5432"
+    volumes:
+      - db-sales-data:/var/lib/postgresql/data
+    networks:
+      - pyme-net
+
+  # sales-service
+  sales-service:
+    container_name: sales-service
+    build: ./sales-service
+    restart: unless-stopped
+    depends_on:
+      - db-sales
+    environment:
+      DB_HOST: db-sales
+      DB_PORT: 5432
+      DB_NAME: ms_sales
+      DB_USER: pyme
+      DB_PASSWORD: Test123
+      JWT_SECRET: LPqC4mYV4n2mrwTRffHhLje9iJByHZF3dwXM6REdancBgLJA
+      INVENTORY_SERVICE_URL: http://inventory-service:8081
+    ports:
+      - "8082:8082"
     networks:
       - pyme-net
 
@@ -81,3 +115,4 @@ networks:
 volumes:
   db-auth-data:
   db-inventory-data:
+  db-sales-data:
