@@ -1,6 +1,7 @@
 package com.rggt.pymes.authservice.infra.exception;
 import jakarta.validation.ValidationException;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authorization.AuthorizationDeniedException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -22,6 +23,13 @@ public class GlobalExceptionHandler {
                 .findFirst()
                 .orElse("Datos inválidos.");
         return ResponseEntity.status(400).body(mensaje);
+    }
+
+    // Debe existir como handler específico -- si no, @PreAuthorize rechazado
+    // caería en el handler genérico de abajo y devolvería 500 en vez de 403.
+    @ExceptionHandler(AuthorizationDeniedException.class)
+    public ResponseEntity<String> handleAuthorizationDenied(AuthorizationDeniedException ex) {
+        return ResponseEntity.status(403).body("No tienes permiso para realizar esta acción.");
     }
 
     @ExceptionHandler(Exception.class)
