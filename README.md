@@ -14,7 +14,7 @@ Sistema de gestión para PyMEs construido con arquitectura de microservicios en 
 |---|---|---|
 | `auth-service` | ✅ Listo | 8080 |
 | `inventory-service` | ✅ Listo | 8081 |
-| `sales-service` | Planeado | — |
+| `sales-service` | ✅ Listo | 8082 |
 | `customer-service` | Planeado | — |
 | `employee-service` | Planeado | — |
 | `billing-service` | Planeado | — |
@@ -37,10 +37,11 @@ cd pyme-microservicios
 docker-compose up --build
 ```
 
-Esto levanta `db-auth`, `auth-service`, `db-inventory` e `inventory-service`, todos conectados en la misma red de Docker. Flyway crea el esquema de cada uno automáticamente al arrancar.
+Esto levanta las 3 bases de datos y los 3 microservicios (`auth-service`, `inventory-service`, `sales-service`), todos conectados en la misma red de Docker. Flyway crea el esquema de cada uno automáticamente al arrancar.
 
 - `auth-service` queda disponible en `http://localhost:8080`
 - `inventory-service` queda disponible en `http://localhost:8081`
+- `sales-service` queda disponible en `http://localhost:8082`
 
 ## auth-service
 
@@ -60,16 +61,17 @@ Esto levanta `db-auth`, `auth-service`, `db-inventory` e `inventory-service`, to
 
 - Passwords hasheadas con BCrypt.
 - JWT con claims `type` (`access`/`refresh`) y `role`, para que otros microservicios validen autenticación y autorización sin llamar de vuelta a `auth-service`.
-- Rate limiting con Bucket4j + Caffeine (5 intentos/min por IP en login y registro), sin fugas de memoria por buckets huérfanos.
+- Rate limiting con Bucket4j + Caffeine (5 intentos/15min por IP en login y registro), sin fugas de memoria por buckets huérfanos.
 - Usuarios deshabilitados pierden acceso inmediatamente en `auth-service`, incluso con un token todavía no expirado.
 - Validación de duplicados (username, email, teléfono) antes de tocar la base de datos.
+- El secreto JWT se valida al arrancar (mínimo 32 caracteres) — el servicio no levanta con un secreto débil.
 
 ### Variables de entorno
 
 | Variable | Descripción | Default (dev) |
 |---|---|---|
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Conexión a PostgreSQL | ver `docker-compose.yml` |
-| `JWT_SECRET` | Secreto para firmar/verificar los JWT (debe coincidir en todos los microservicios) | ⚠️ cambiar en producción |
+| `JWT_SECRET` | Secreto para firmar/verificar los JWT (debe coincidir en todos los microservicios, mínimo 32 caracteres) | ⚠️ sin default, obligatorio |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Credenciales OAuth2 de Google Cloud Console | `pendiente` (login con Google no funcional sin esto) |
 | `FRONTEND_URL` | URL del frontend, usada en CORS y en el callback de Google | `http://localhost:5173` |
 
@@ -99,20 +101,45 @@ Gestiona categorías, productos y movimientos de stock (entradas/salidas con his
 | Variable | Descripción | Default (dev) |
 |---|---|---|
 | `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Conexión a PostgreSQL | ver `docker-compose.yml` |
-| `JWT_SECRET` | Mismo secreto que `auth-service`, para validar los tokens que emite | ⚠️ cambiar en producción |
+| `JWT_SECRET` | Mismo secreto que `auth-service`, para validar los tokens que emite | ⚠️ sin default, obligatorio |
+
+## sales-service
+
+Gestiona ventas y sus detalles (líneas de producto). No emite tokens: valida los JWT firmados por `auth-service` usando el mismo `JWT_SECRET`. El precio de cada línea queda "congelado" al momento de la venta, y el total se recalcula automáticamente a partir de los detalles — nunca lo envía el cliente directamente.
+
+### Endpoints
+
+| Método | Ruta | Descripción | Rol requerido |
+|---|---|---|---|
+| GET | `/api/ventas` | Listar todas las ventas | Cualquiera autenticado |
+| GET | `/api/ventas/mis-ventas` | Ventas del usuario autenticado | Cualquiera autenticado |
+| GET | `/api/ventas/{id}` | Obtener una venta con sus detalles | Cualquiera autenticado |
+| POST | `/api/ventas` | Registrar una venta nueva | `ADMIN`, `VENDEDOR` |
+| PATCH | `/api/ventas/{id}/estado` | Cambiar el estado (`PENDIENTE`/`COMPLETADA`/`ANULADA`) | `ADMIN`, `VENDEDOR` |
+
+Una venta `ANULADA` no puede volver a cambiar de estado.
+
+### Variables de entorno
+
+| Variable | Descripción | Default (dev) |
+|---|---|---|
+| `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Conexión a PostgreSQL | ver `docker-compose.yml` |
+| `JWT_SECRET` | Mismo secreto que `auth-service`, para validar los tokens que emite | ⚠️ sin default, obligatorio |
+| `INVENTORY_SERVICE_URL` | URL interna de `inventory-service` (pendiente de uso — ver nota abajo) | `http://inventory-service:8081` |
+
+> **Nota**: por ahora, el precio de cada línea de venta lo envía el cliente en el request, sin verificarlo contra el precio real en `inventory-service`. Es un punto pendiente de mejora.
 
 ## Correr los tests
 
 ```bash
-cd auth-service   # o inventory-service
+cd auth-service   # o inventory-service, o sales-service
 ./mvnw test
 ```
 
-Cada servicio requiere su propia base de datos corriendo (`db-auth` o `db-inventory`) — los tests de integración usan Postgres real, no un mock.
+Cada servicio requiere su propia base de datos corriendo (`db-auth`, `db-inventory` o `db-sales`) — los tests de integración usan Postgres real, no un mock.
 
 ## Los 4 pilares de POO, en este proyecto
 
 - **Herencia**: `Persona` (clase base) → `Usuario`, en `auth-service`.
 - **Encapsulamiento**: campos privados, acceso solo vía getters/setters, password excluida del `toString()`.
-- **Polimorfismo**: `Usuario implements UserDetails` (Spring Security opera sobre el contrato, no la clase concreta); `GlobalExceptionHandler` captura cualquier subclase de excepción de negocio con un solo método, en ambos servicios.
-- **Abstracción**: interfaces de repositorio (`UsuarioRepository`, `ProductoRepository`), interfaces de validación (`ValidarCrearUsuario`, `ValidarCrearProducto`).
+- **Polimorfismo**: `Usuario implements UserDetails` (Spring Security opera sobre el contrato, no la clase concreta); `GlobalExceptionHandler` captura cualquier subclase de excepción de
