@@ -3,20 +3,28 @@ package com.rggt.pymes.salesservice;
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.rggt.pymes.salesservice.infra.client.InventoryClient;
+import com.rggt.pymes.salesservice.infra.client.dto.ProductoInventarioDTO;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -31,6 +39,11 @@ class VentaFlowIntegrationTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    // Reemplaza el InventoryClient real por un mock -- así el test no depende
+    // de que inventory-service esté corriendo, mismo criterio que TokenServiceTest.
+    @MockBean
+    private InventoryClient inventoryClient;
+
     @Value("${api.security.token.secret}")
     private String secret;
 
@@ -43,6 +56,24 @@ class VentaFlowIntegrationTest {
                 .withClaim("role", rol)
                 .withExpiresAt(Instant.now().plus(30, ChronoUnit.MINUTES))
                 .sign(algoritmo);
+    }
+
+    @BeforeEach
+    void mockearProductos() {
+        // Simula que inventory-service responde con estos 2 productos,
+        // con stock de sobra y precio real -- lo que el test espera que
+        // termine reflejado en el total de la venta.
+        when(inventoryClient.obtenerProducto(eq(1L), anyString()))
+                .thenReturn(new ProductoInventarioDTO(1L, "Producto 1", "desc", "SKU-1",
+                        BigDecimal.valueOf(1000), BigDecimal.valueOf(1500),
+                        100, 5, "proveedor", true, 1L, "Categoria test"));
+
+        when(inventoryClient.obtenerProducto(eq(2L), anyString()))
+                .thenReturn(new ProductoInventarioDTO(2L, "Producto 2", "desc", "SKU-2",
+                        BigDecimal.valueOf(2000), BigDecimal.valueOf(3000),
+                        100, 5, "proveedor", true, 1L, "Categoria test"));
+        // registrarSalida/registrarEntrada son void -- Mockito ya hace que
+        // "no hagan nada" por defecto, no hace falta configurarlos.
     }
 
     @Test

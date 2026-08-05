@@ -35,7 +35,7 @@ public class MovimientoStockController {
 
     @PostMapping
     @Transactional
-    @PreAuthorize("hasAnyRole('ADMIN', 'BODEGUERO')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'BODEGUERO', 'VENDEDOR')")
     public ResponseEntity<MovimientoStock> registrar(
             @RequestBody @Valid RegistrarMovimientoDTO datos,
             Authentication authentication) { // Spring inyecta acá lo que dejó SecurityFilter en el SecurityContext

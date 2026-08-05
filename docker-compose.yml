@@ -108,6 +108,41 @@ services:
     networks:
       - pyme-net
 
+  # Base de datos de customer-service
+  db-customer:
+    container_name: db-customer
+    image: postgres:15.2
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ms_customer
+      POSTGRES_USER: pyme
+      POSTGRES_PASSWORD: Test123
+    ports:
+      - "5436:5432"
+    volumes:
+      - db-customer-data:/var/lib/postgresql/data
+    networks:
+      - pyme-net
+
+  # customer-service
+  customer-service:
+    container_name: customer-service
+    build: ./customer-service
+    restart: unless-stopped
+    depends_on:
+      - db-customer
+    environment:
+      DB_HOST: db-customer
+      DB_PORT: 5432
+      DB_NAME: ms_customer
+      DB_USER: pyme
+      DB_PASSWORD: Test123
+      JWT_SECRET: LPqC4mYV4n2mrwTRffHhLje9iJByHZF3dwXM6REdancBgLJA
+    ports:
+      - "8083:8083"
+    networks:
+      - pyme-net
+
 networks:
   pyme-net:
     driver: bridge
@@ -116,3 +151,4 @@ volumes:
   db-auth-data:
   db-inventory-data:
   db-sales-data:
+  db-customer-data:
