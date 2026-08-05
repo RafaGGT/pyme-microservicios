@@ -143,6 +143,41 @@ services:
     networks:
       - pyme-net
 
+  # Base de datos de employee-service
+  db-employee:
+    container_name: db-employee
+    image: postgres:15.2
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ms_employee
+      POSTGRES_USER: pyme
+      POSTGRES_PASSWORD: Test123
+    ports:
+      - "5437:5432"
+    volumes:
+      - db-employee-data:/var/lib/postgresql/data
+    networks:
+      - pyme-net
+
+  # employee-service
+  employee-service:
+    container_name: employee-service
+    build: ./employee-service
+    restart: unless-stopped
+    depends_on:
+      - db-employee
+    environment:
+      DB_HOST: db-employee
+      DB_PORT: 5432
+      DB_NAME: ms_employee
+      DB_USER: pyme
+      DB_PASSWORD: Test123
+      JWT_SECRET: LPqC4mYV4n2mrwTRffHhLje9iJByHZF3dwXM6REdancBgLJA
+    ports:
+      - "8084:8084"
+    networks:
+      - pyme-net
+
 networks:
   pyme-net:
     driver: bridge
@@ -152,3 +187,4 @@ volumes:
   db-inventory-data:
   db-sales-data:
   db-customer-data:
+  db-employee-data:
