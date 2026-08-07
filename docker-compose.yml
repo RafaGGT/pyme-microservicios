@@ -178,6 +178,64 @@ services:
     networks:
       - pyme-net
 
+  # MinIO -- almacenamiento de objetos compatible con S3, para los PDFs de facturas
+  minio:
+    container_name: minio
+    image: minio/minio:latest
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: minioadmin
+      MINIO_ROOT_PASSWORD: minioadmin
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio-data:/data
+    command: server /data --console-address ":9001"
+    networks:
+      - pyme-net
+
+  # Base de datos de billing-service
+  db-billing:
+    container_name: db-billing
+    image: postgres:15.2
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ms_billing
+      POSTGRES_USER: pyme
+      POSTGRES_PASSWORD: Test123
+    ports:
+      - "5438:5432"
+    volumes:
+      - db-billing-data:/var/lib/postgresql/data
+    networks:
+      - pyme-net
+
+  # billing-service
+  billing-service:
+    container_name: billing-service
+    build: ./billing-service
+    restart: unless-stopped
+    depends_on:
+      - db-billing
+      - minio
+    environment:
+      DB_HOST: db-billing
+      DB_PORT: 5432
+      DB_NAME: ms_billing
+      DB_USER: pyme
+      DB_PASSWORD: Test123
+      JWT_SECRET: LPqC4mYV4n2mrwTRffHhLje9iJByHZF3dwXM6REdancBgLJA
+      SALES_SERVICE_URL: http://sales-service:8082
+      STORAGE_ENDPOINT: http://minio:9000
+      STORAGE_ACCESS_KEY: minioadmin
+      STORAGE_SECRET_KEY: minioadmin
+      STORAGE_BUCKET_NAME: facturas
+    ports:
+      - "8085:8085"
+    networks:
+      - pyme-net
+
 networks:
   pyme-net:
     driver: bridge
@@ -188,3 +246,5 @@ volumes:
   db-sales-data:
   db-customer-data:
   db-employee-data:
+  db-billing-data:
+  minio-data:
