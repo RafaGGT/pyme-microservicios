@@ -223,7 +223,7 @@ cd auth-service   # o inventory-service, sales-service, customer-service, employ
 
 Cada servicio requiere su propia base de datos corriendo (`db-auth`, `db-inventory`, `db-sales`, `db-customer`, `db-employee` o `db-billing`) — los tests de integración usan Postgres real, no un mock. Los tests de `sales-service` mockean `InventoryClient`, y los de `billing-service` mockean `SalesClient` con Mockito, para no depender de que el otro servicio esté corriendo. Los tests de `billing-service` sí necesitan MinIO real corriendo (`docker-compose up minio -d`), ya que verifican la subida real del PDF al bucket.
 
-## Los 4 pilares de POO, en este proyecto
+## POO en este proyecto
 
 - **Herencia**: `Persona` → `Usuario` (auth-service); `Cliente` (abstracta) → `ClientePersona`/`ClienteEmpresa` (customer-service, con `@Inheritance(strategy = SINGLE_TABLE)`).
 - **Encapsulamiento**: campos privados, acceso solo vía getters/setters, password excluida del `toString()`; sueldo de `Empleado` expuesto solo mediante un DTO separado (`DetallesEmpleadoConSueldoDTO`), nunca en la respuesta por defecto.
