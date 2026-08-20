@@ -2,6 +2,7 @@ package com.rggt.pymes.inventoryservice.controller;
 
 import com.rggt.pymes.inventoryservice.domain.movimiento.MovimientoStock;
 import com.rggt.pymes.inventoryservice.domain.movimiento.TipoMovimiento;
+import com.rggt.pymes.inventoryservice.domain.movimiento.dto.DetallesMovimientoDTO;
 import com.rggt.pymes.inventoryservice.domain.movimiento.dto.RegistrarMovimientoDTO;
 import com.rggt.pymes.inventoryservice.domain.movimiento.repository.MovimientoStockRepository;
 import com.rggt.pymes.inventoryservice.domain.producto.Producto;
@@ -27,18 +28,20 @@ public class MovimientoStockController {
     private ProductoRepository productoRepository;
 
     @GetMapping("/producto/{productoId}")
-    public ResponseEntity<List<MovimientoStock>> historialDeProducto(@PathVariable Long productoId) {
-        return ResponseEntity.ok(
-                movimientoStockRepository.findByProductoIdOrderByFechaDesc(productoId)
-        );
+    public ResponseEntity<List<DetallesMovimientoDTO>> historialDeProducto(@PathVariable Long productoId) {
+        var historial = movimientoStockRepository.findByProductoIdOrderByFechaDesc(productoId)
+                .stream()
+                .map(DetallesMovimientoDTO::new)
+                .toList();
+        return ResponseEntity.ok(historial);
     }
 
     @PostMapping
     @Transactional
     @PreAuthorize("hasAnyRole('ADMIN', 'BODEGUERO', 'VENDEDOR')")
-    public ResponseEntity<MovimientoStock> registrar(
+    public ResponseEntity<DetallesMovimientoDTO> registrar(
             @RequestBody @Valid RegistrarMovimientoDTO datos,
-            Authentication authentication) { // Spring inyecta acá lo que dejó SecurityFilter en el SecurityContext
+            Authentication authentication) {
 
         var producto = productoRepository.findById(datos.productoId())
                 .orElseThrow(() -> new ValidationException("El producto indicado no existe"));
@@ -52,18 +55,16 @@ public class MovimientoStockController {
         movimiento.setProducto(producto);
         movimiento.setTipo(datos.tipo());
         movimiento.setCantidad(datos.cantidad());
-        // El username sale del JWT ya validado, NUNCA del body del request
         movimiento.setUsuario(authentication.getName());
 
         movimientoStockRepository.save(movimiento);
 
-        // Actualiza el stock cacheado del producto según el tipo de movimiento
         if (datos.tipo() == TipoMovimiento.ENTRADA) {
             producto.setStockActual(producto.getStockActual() + datos.cantidad());
         } else {
             producto.setStockActual(producto.getStockActual() - datos.cantidad());
         }
 
-        return ResponseEntity.ok(movimiento);
+        return ResponseEntity.ok(new DetallesMovimientoDTO(movimiento));
     }
 }
