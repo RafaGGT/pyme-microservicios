@@ -1,4 +1,4 @@
-package com.rggt.pymes.salesservice.infra.security;
+package com.rggt.pymes.salesservice.infra.service;
 
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;

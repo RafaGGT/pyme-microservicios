@@ -2,17 +2,22 @@ package com.rggt.pymes.authservice.controller;
 
 import com.rggt.pymes.authservice.domain.user.Usuario;
 import com.rggt.pymes.authservice.domain.user.dto.DetallesUsuarioDTO;
+import com.rggt.pymes.authservice.domain.user.dto.ModificarCuentaDTO;
 import com.rggt.pymes.authservice.domain.user.dto.ModificarUsuarioDTO;
 import com.rggt.pymes.authservice.domain.user.dto.RegisterDTO;
 import com.rggt.pymes.authservice.domain.user.repository.UsuarioRepository;
 import com.rggt.pymes.authservice.domain.user.validation.create.ValidarCrearUsuario;
 import com.rggt.pymes.authservice.domain.user.validation.update.ValidarActualizarUsuario;
 import jakarta.validation.Valid;
+import jakarta.validation.ValidationException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -76,6 +81,29 @@ public class UsuarioController {
         var usuario = (Usuario) usuarioEncontrado;
 
         usuario.actualizarUsuario(actualizarUsuarioDTO);
+
+        return ResponseEntity.ok(new DetallesUsuarioDTO(usuario));
+    }
+
+    @PatchMapping("/{username}/cuenta")
+    @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<DetallesUsuarioDTO> administrarCuenta(
+            @RequestBody @Valid ModificarCuentaDTO datos,
+            @PathVariable String username,
+            Authentication authentication) {
+
+        if (username.equals(authentication.getName())) {
+            throw new ValidationException("Un admin no puede modificar su propia cuenta desde este endpoint.");
+        }
+
+        var usuarioEncontrado = usuarioRepository.findByUsername(username);
+        if (usuarioEncontrado == null) {
+            return ResponseEntity.notFound().build();
+        }
+
+        var usuario = (Usuario) usuarioEncontrado;
+        usuario.actualizarCuenta(datos);
 
         return ResponseEntity.ok(new DetallesUsuarioDTO(usuario));
     }

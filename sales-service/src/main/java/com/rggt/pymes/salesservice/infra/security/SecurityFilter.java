@@ -1,5 +1,6 @@
 package com.rggt.pymes.salesservice.infra.security;
 
+import com.rggt.pymes.salesservice.infra.service.TokenService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -23,6 +24,12 @@ public class SecurityFilter extends OncePerRequestFilter {
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
+
+        // Saltar preflight OPTIONS -- el navegador no manda Authorization en estas peticiones
+        if ("OPTIONS".equalsIgnoreCase(request.getMethod())) {
+            filterChain.doFilter(request, response);
+            return;
+        }
 
         var tokenJWT = recuperarToken(request);
 

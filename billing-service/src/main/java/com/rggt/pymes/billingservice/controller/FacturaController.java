@@ -45,6 +45,16 @@ public class FacturaController {
                 .orElse(ResponseEntity.notFound().build());
     }
 
+    // Permite al frontend saber si una venta ya tiene factura asociada
+    // (por ejemplo, para mostrar "Ver factura" en vez de "Generar factura"
+    // al volver a cargar el detalle de una venta).
+    @GetMapping("/venta/{ventaId}")
+    public ResponseEntity<DetallesFacturaDTO> obtenerPorVenta(@PathVariable Long ventaId) {
+        return facturaRepository.findByVentaId(ventaId)
+                .map(f -> ResponseEntity.ok(new DetallesFacturaDTO(f)))
+                .orElse(ResponseEntity.notFound().build());
+    }
+
     @PostMapping
     @Transactional
     @PreAuthorize("hasAnyRole('ADMIN', 'VENDEDOR')")

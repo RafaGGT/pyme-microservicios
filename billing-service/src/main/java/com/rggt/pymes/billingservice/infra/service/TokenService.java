@@ -1,4 +1,4 @@
-package com.rggt.pymes.billingservice.infra.security;
+package com.rggt.pymes.billingservice.infra.service;
 
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;

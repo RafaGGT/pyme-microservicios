@@ -1,6 +1,5 @@
-package com.rggt.pymes.billingservice.infra.config;
+package com.rggt.pymes.salesservice.infra.security;
 
-import com.rggt.pymes.billingservice.infra.security.SecurityFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -14,7 +13,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 
 @Configuration
 @EnableWebSecurity
-@EnableMethodSecurity
+@EnableMethodSecurity // habilita @PreAuthorize("hasAnyRole(...)") en los controllers
 @RequiredArgsConstructor
 public class SecurityConfigurations {
 
@@ -28,6 +27,8 @@ public class SecurityConfigurations {
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(req -> {
                     req.requestMatchers("/actuator/health").permitAll();
+                    // sales-service no tiene ningún endpoint público -- no gestiona
+                    // usuarios ni login, solo consume tokens ya emitidos por auth-service.
                     req.anyRequest().authenticated();
                 })
                 .addFilterBefore(securityFilter, UsernamePasswordAuthenticationFilter.class);

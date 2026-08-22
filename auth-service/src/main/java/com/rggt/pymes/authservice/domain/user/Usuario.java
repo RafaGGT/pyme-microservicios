@@ -1,5 +1,6 @@
 package com.rggt.pymes.authservice.domain.user;
 
+import com.rggt.pymes.authservice.domain.user.dto.ModificarCuentaDTO;
 import com.rggt.pymes.authservice.domain.user.dto.ModificarUsuarioDTO;
 import com.rggt.pymes.authservice.domain.user.dto.RegisterDTO;
 import jakarta.persistence.*;
@@ -74,6 +75,17 @@ public class Usuario  extends Persona implements UserDetails{
         }
         if (datos.direccion() != null) {
             this.direccion = datos.direccion();
+        }
+    }
+
+    // Solo un ADMIN debería llegar a llamar esto (se restringe en el controller) --
+    // por eso va separado de actualizarUsuario(), que es autoservicio del propio usuario.
+    public void actualizarCuenta(ModificarCuentaDTO datos) {
+        if (datos.role() != null) {
+            this.role = datos.role();
+        }
+        if (datos.habilitado() != null) {
+            this.habilitado = datos.habilitado();
         }
     }
 
