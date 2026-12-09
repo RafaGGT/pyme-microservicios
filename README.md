@@ -21,7 +21,7 @@ Sistema de gestión para PyMEs construido con arquitectura de microservicios en 
 
 ## Stack
 
-- **Backend**: Java 17, Spring Boot 3.3, Spring Security, Spring Data JPA
+- **Backend**: Java 17, Spring Boot 4.1.1, Spring Security, Spring Data JPA
 - **Base de datos**: PostgreSQL (una por servicio), migraciones con Flyway
 - **Autenticación**: JWT (access + refresh token) emitido por `auth-service`, validado localmente por cada microservicio, con claim de rol para autorización sin llamadas entre servicios. Login con Google OAuth2.
 - **Comunicación entre servicios**: `sales-service` llama a `inventory-service`, y `billing-service` llama a `sales-service`, ambos vía `WebClient`, reenviando el JWT del usuario original.
